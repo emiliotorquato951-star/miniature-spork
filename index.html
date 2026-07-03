@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grupo Tecnal - Sistema de Chamados</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+        body { background-color: #f1f5f9; color: #1e293b; padding: 20px; }
+        
+        /* TELA DE LOGIN */
+        .login-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #0f172a; display: flex; justify-content: center; align-items: center; z-index: 10000;
+        }
+        .login-box {
+            background: white; padding: 35px; border-radius: 6px; width: 100%; max-width: 400px;
+            border: 3px solid #1e3a8a; box-shadow: 0 10px 25px rgba(0,0,0,0.3); text-align: center;
+        }
+        .login-box h2 { color: #1e3a8a; margin-bottom: 5px; font-weight: 800; text-transform: uppercase; }
+        .login-box p { color: #64748b; font-size: 0.85rem; margin-bottom: 25px; }
+        .login-group { display: flex; flex-direction: column; text-align: left; margin-bottom: 15px; gap: 5px; }
+        .login-group label { font-size: 0.8rem; font-weight: 700; color: #1e3a8a; text-transform: uppercase; }
+        .login-group input { padding: 10px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 1rem; }
+        .btn-login {
+            width: 100%; padding: 12px; background: #1e3a8a; color: white; border: none;
+            border-radius: 4px; font-weight: 700; font-size: 1rem; cursor: pointer; text-transform: uppercase; margin-top: 10px;
+        }
+        .btn-login:hover { background: #1d4ed8; }
+        .login-error { color: #ef4444; font-size: 0.85rem; margin-top: 10px; display: none; font-weight: 600; }
+
+        /* PAINEL PRINCIPAL */
+        .container { max-width: 1400px; margin: 0 auto; border: 2px solid #0f172a; background-color: #ffffff; display: none; }
+        .dashboard-header { background-color: #1e3a8a; color: #ffffff; text-align: center; padding: 20px; border-bottom: 3px solid #0f172a; position: relative; }
+        .dashboard-header h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+        .btn-logout { position: absolute; right: 20px; top: 22px; background: #ef4444; color: white; border: none; padding: 6px 12px; border-radius: 4px; font-weight: 700; cursor: pointer; font-size: 0.8rem; }
+        
+        .summary-bar { background-color: #2563eb; color: #ffffff; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; font-weight: 600; border-bottom: 2px solid #0f172a; }
+        .summary-bar span { background-color: #ffffff; color: #1e3a8a; padding: 2px 10px; border-radius: 4px; font-weight: 700; }
+        .sync-status { font-size: 0.8rem; color: #bbf7d0; font-weight: 600; }
+
+        .section-title { background-color: #1e40af; color: #ffffff; padding: 10px 15px; font-size: 1rem; font-weight: 700; text-transform: uppercase; border-bottom: 1px solid #0f172a; }
+        .form-container { padding: 20px; background-color: #ffffff; border-bottom: 2px solid #0f172a; }
+        .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 15px; }
+        .form-group { display: flex; flex-direction: column; gap: 5px; }
+        .form-group-full { grid-column: 1 / -1; }
+        .form-group label { font-size: 0.85rem; font-weight: 700; color: #1e3a8a; text-transform: uppercase; }
+        .form-group input, .form-group select, .form-group textarea { padding: 8px 12px; background-color: #f8fafc; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 0.95rem; }
+        .form-group textarea { resize: vertical; height: 80px; }
+
+        .paste-area { border: 2px dashed #cbd5e1; padding: 15px; text-align: center; background-color: #f8fafc; color: #64748b; font-size: 0.85rem; cursor: pointer; font-weight: 600; }
+        .preview-container { margin-top: 10px; display: flex; gap: 10px; }
+        .preview-box { position: relative; width: 80px; height: 80px; border: 1px solid #cbd5e1; border-radius: 4px; overflow: hidden; }
+        .preview-box img { width: 100%; height: 100%; object-fit: cover; }
+        .remove-img-btn { position: absolute; top: 2px; right: 2px; background: #ef4444; color: white; border: none; border-radius: 50%; width: 18px; height: 18px; font-size: 10px; cursor: pointer; font-weight: bold; }
+
+        .btn-container { margin-top: 15px; display: flex; gap: 10px; }
+        .btn { padding: 10px 20px; border: 1px solid #0f172a; border-radius: 4px; cursor: pointer; font-weight: 700; font-size: 0.9rem; text-transform: uppercase; }
+        .btn-add { background-color: #1e3a8a; color: #ffffff; }
+        .btn-clear { background-color: #e2e8f0; color: #334155; border-color: #cbd5e1; }
+        .btn-report { background-color: #16a34a; color: white; border-color: #15803d; }
+
+        .table-container { padding: 20px; background-color: #ffffff; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; border: 1px solid #cbd5e1; }
+        th { background-color: #d9e2ec; color: #1e3a8a; padding: 10px; border: 1px solid #cbd5e1; font-weight: 700; text-transform: uppercase; font-size: 0.8rem; }
+        td { padding: 10px; border: 1px solid #cbd5e1; vertical-align: middle; color: #334155; }
+        tr:nth-child(even) { background-color: #f8fafc; }
+        .text-center { text-align: center; }
+        .font-bold { font-weight: 700; }
+
+        .status-select { padding: 5px 10px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; border: 1px solid #cbd5e1; width: 100%; text-align: center; }
+        .status-select.aberto { background-color: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+        .status-select.analise { background-color: #fef9c3; color: #854d0e; border-color: #fef08a; }
+        .status-select.concluido { background-color: #dcfce7; color: #166534; border-color: #bbf7d0; }
+
+        .img-chamado { max-width: 80px; max-height: 50px; border: 1px solid #cbd5e1; border-radius: 4px; cursor: pointer; }
+        .btn-delete { background-color: #ef4444; color: white; border: 1px solid #dc2626; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 0.75rem; font-weight: 700; }
+    </style>
+</head>
+<body>
+
+<div class="login-screen" id="login-screen">
+    <div class="login-box">
+        <h2>GRUPO TECNAL</h2>
+        <p>Controle Unificado de Chamados</p>
+        <div class="login-group">
+            <label>Usuário</label>
+            <input type="text" id="username" placeholder="Digite seu usuário">
+        </div>
+        <div class="login-group">
+            <label>Senha Interna</label>
+            <input type="password" id="password" placeholder="Digite sua senha">
+        </div>
+        <button class="btn-login" onclick="verificarLogin()">Entrar no Sistema</button>
+        <div class="login-error" id="login-error">Usuário ou senha incorretos!</div>
+    </div>
+</div>
+
+<div class="container" id="main-container">
+    <div class="dashboard-header">
+        <h1>GRUPO TECNAL</h1>
+        <p>Sistema de Chamados Blindado (Local + Nuvem)</p>
+        <button class="btn-logout" onclick="logout()">Sair</button>
+    </div>
+
+    <div class="summary-bar">
+        <div>1. RESUMO OPERACIONAL <span class="sync-status" id="sync-text">(Sincronizado)</span></div>
+        <div>CHAMADOS ATIVOS EM TELA: <span id="total-geral">0</span></div>
+    </div>
+
+    <div class="section-title">2. ABERTURA E REGISTRO DE OCORRÊNCIAS</div>
+    <div class="form-container">
+        <form id="chamado-form" onsubmit="adicionarChamado(event)">
+            <div class="grid-form">
+                <div class="form-group">
+                    <label>Data de Identificação</label>
+                    <input type="date" id="data" required>
+                </div>
+                <div class="form-group">
+                    <label>Sistema / Módulo Escopo</label>
+                    <input type="text" id="sistema" placeholder="Ex: Protheus, PCP, Compras" required>
+                </div>
+                <div class="form-group">
+                    <label>Situação Inicial</label>
+                    <select id="status" required>
+                        <option value="Aberto">Aberto</option>
+                        <option value="Em Análise">Em Análise</option>
+                        <option value="Concluído">Concluído</option>
+                    </select>
+                </div>
+                <div class="form-group form-group-full">
+                    <label>Descrição Detalhada do Ajuste Solicitado</label>
+                    <textarea id="descricao" placeholder="Descreva aqui a ocorrência..." required></textarea>
+                </div>
+                <div class="form-group form-group-full">
+                    <label>Evidência (Clique ou use Ctrl+V para colar o Print)</label>
+                    <div class="paste-area" onclick="document.getElementById('file-input').click()">
+                        Clique aqui para anexar arquivo ou pressione Ctrl+V para colar um Print de erro
+                    </div>
+                    <input type="file" id="file-input" accept="image/*" style="display: none;" onchange="processarArquivo(this.files[0])">
+                    <div class="preview-container" id="preview-container"></div>
+                </div>
+            </div>
+            <div class="btn-container">
+                <button type="submit" class="btn btn-add" id="btn-save-text">Gravar Registro</button>
+                <button type="button" class="btn btn-clear" onclick="limparTudo()">Limpar Campos</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="section-title">3. DETALHAMENTO E HISTÓRICO DE CHAMADOS</div>
+    <div class="table-container">
+        <div class="table-header-flex" style="display:flex; justify-content:space-between; margin-bottom:15px; align-items:center;">
+            <h3 style="color:#1e3a8a; font-weight:700;">Registros no Banco de Dados Online</h3>
+            <button class="btn btn-report" onclick="gerarRelatorio()">Gerar Relatório de Impressão (PDF)</button>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 70px;" class="text-center">Item</th>
+                    <th style="width: 110px;" class="text-center">Data</th>
+                    <th style="width: 180px;">Descrição do Módulo</th>
+                    <th>Detalhes Técnicos da Ocorrência</th>
+                    <th style="width: 130px;" class="text-center">Evidência</th>
+                    <th style="width: 160px;" class="text-center">Situação</th>
+                    <th style="width: 90px;" class="text-center">Ações</th>
+                </tr>
+            </thead>
+            <tbody id="lista-chamados"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // Banco de dados em nuvem integrado exclusivo da Tecnal
+    const CLOUD_DATABASE_URL = "https://kvdb.io/MN9vHtwWwUqf4p6u9mX46B/chamados_tecnal_v2";
+    
+    let chamados = [];
+    let imagemBase64Atual = "";
+
+    // TENTA CARREGAR DO COMPUTADOR ANTES DE TUDO (PARA SER INSTANTÂNEO E SEGURO)
+    try {
+        const dadosLocais = localStorage.getItem('tecnal_banco_local');
+        if (dadosLocais) {
+            chamados = JSON.parse(dadosLocais);
+        }
+    } catch(e) { console.error("Erro ao ler banco local", e); }
+
+    // VERIFICAÇÃO DE LOGIN
+    function verificarLogin() {
+        const u = document.getElementById('username').value;
+        const p = document.getElementById('password').value;
+        
+        if(u === "admin" && p === "tecnal2026") {
+            localStorage.setItem('tecnal_logado_permanente', 'true');
+            inicializarSistema();
+        } else {
+            document.getElementById('login-error').style.display = 'block';
+        }
+    }
+
+    function inicializarSistema() {
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('main-container').style.display = 'block';
+        atualizarTela(); // Mostra o que já está salvo no PC na hora
+        carregarDadosDaNuvem(); // Atualiza com a nuvem logo em seguida
+    }
+
+    function logout() {
+        localStorage.removeItem('tecnal_logado_permanente');
+        window.location.reload();
+    }
+
+    // BANCO DE DADOS EM NUVEM + LOCAL COMBINADOS
+    async function carregarDadosDaNuvem() {
+        document.getElementById('sync-text').innerText = "(Sincronizando nuvem...)";
+        try {
+            const response = await fetch(CLOUD_DATABASE_URL);
+            if (response.ok) {
+                const dadosNuvem = await response.json();
+                if (dadosNuvem && dadosNuvem.length >= chamados.length) {
+                    chamados = dadosNuvem;
+                    localStorage.setItem('tecnal_banco_local', JSON.stringify(chamados));
+                    atualizarTela();
+                }
+                document.getElementById('sync-text').innerText = "(Nuvem Sincronizada)";
+            }
+        } catch (e) {
+            document.getElementById('sync-text').innerText = "(Modo Offline - Dados protegidos localmente)";
+            console.error(e);
+        }
+    }
+
+    async function salvarDados() {
+        // 1. Salva no computador imediatamente (Garante que se fechar a aba agora o dado está salvo)
+        localStorage.setItem('tecnal_banco_local', JSON.stringify(chamados));
+        
+        // 2. Salva na nuvem em segundo plano
+        document.getElementById('sync-text').innerText = "(Atualizando nuvem...)";
+        try {
+            await fetch(CLOUD_DATABASE_URL, {
+                method: 'POST',
+                body: JSON.stringify(chamados),
+                headers: { 'Content-Type': 'application/json' }
+            });
+            document.getElementById('sync-text').innerText = "(Sincronizado)";
+        } catch (e) {
+            document.getElementById('sync-text').innerText = "(Salvo no PC - Aguardando conexão)";
+        }
+    }
+
+    // CAPTURA DE ARQUIVOS/PRINTS
+    document.getElementById('data').valueAsDate = new Date();
+    window.addEventListener('paste', function(e) {
+        const itens = (e.clipboardData || e.originalEvent.clipboardData).items;
+        for (let i = 0; i < itens.length; i++) {
+            if (itens[i].type.indexOf('image') !== -1) { processarArquivo(itens[i].getAsFile()); }
+        }
+    });
+
+    function processarArquivo(arquivo) {
+        if (!arquivo) return;
+        const leitor = new FileReader();
+        leitor.onload = function(e) {
+            imagemBase64Atual = e.target.result;
+            mostrarPreview(imagemBase64Atual);
+        };
+        leitor.readAsDataURL(arquivo);
+    }
+
+    function mostrarPreview(base64) {
+        document.getElementById('preview-container').innerHTML = `
+            <div class="preview-box"><img src="${base64}"><button type="button" class="remove-img-btn" onclick="removerImagemAtual()">X</button></div>
+        `;
+    }
+
+    function removerImagemAtual() {
+        imagemBase64Atual = "";
+        document.getElementById('preview-container').innerHTML = "";
+    }
+
+    async function alterarStatusChamado(index, novoStatus) {
+        chamados[index].status = novoStatus;
+        atualizarTela();
+        await salvarDados();
+    }
+
+    function atualizarTela() {
+        const corpo = document.getElementById('lista-chamados');
+        corpo.innerHTML = '';
+        chamados.forEach((item, i) => {
+            const dataFormatada = item.data.split('-').reverse().join('/');
+            let statusClass = item.status === 'Aberto' ? 'aberto' : (item.status === 'Em Análise' ? 'analise' : 'concluido');
+            let colunaImagem = item.imagem ? `<img src="${item.imagem}" class="img-chamado" onclick="abrirImagemGrande('${item.imagem}')">` : '<span style="color:#94a3b8;">Sem Anexo</span>';
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="text-center font-bold">${i + 1}</td>
+                <td class="text-center">${dataFormatada}</td>
+                <td class="font-bold" style="color:#1e3a8a;">${item.sistema}</td>
+                <td>${item.descricao.replace(/\n/g, '<br>')}</td>
+                <td class="text-center">${colunaImagem}</td>
+                <td>
+                    <select class="status-select ${statusClass}" onchange="alterarStatusChamado(${i}, this.value)">
+                        <option value="Aberto" ${item.status === 'Aberto' ? 'selected' : ''}>Pendente</option>
+                        <option value="Em Análise" ${item.status === 'Em Análise' ? 'selected' : ''}>Parcial</option>
+                        <option value="Concluído" ${item.status === 'Concluído' ? 'selected' : ''}>Pago / OK</option>
+                    </select>
+                </td>
+                <td class="text-center"><button class="btn-delete" onclick="removerChamado(${i})">Excluir</button></td>
+            `;
+            corpo.appendChild(tr);
+        });
+        document.getElementById('total-geral').innerText = chamados.length;
+    }
+
+    function abrirImagemGrande(base64) {
+        const n = window.open();
+        n.document.write(`<img src="${base64}" style="max-width:100%; height:auto; padding:10px; border:1px solid #cbd5e1;">`);
+    }
+
+    async function adicionarChamado(event) {
+        event.preventDefault();
+        const novo = {
+            data: document.getElementById('data').value,
+            sistema: document.getElementById('sistema').value,
+            status: document.getElementById('status').value,
+            descricao: document.getElementById('descricao').value,
+            imagem: imagemBase64Atual
+        };
+        chamados.push(novo);
+        atualizarTela();
+        await salvarDados();
+        removerImagemAtual();
+        document.getElementById('sistema').value = '';
+        document.getElementById('descricao').value = '';
+    }
+
+    async function removerChamado(index) {
+        if(confirm("Deseja excluir este chamado permanentemente?")) {
+            chamados.splice(index, 1);
+            atualizarTela();
+            await salvarDados();
+        }
+    }
+
+    function limparTudo() {
+        if(confirm("Limpar campos?")) {
+            document.getElementById('sistema').value = '';
+            document.getElementById('descricao').value = '';
+            removerImagemAtual();
+        }
+    }
+
+    function gerarRelatorio() {
+        if(chamados.length === 0) return alert("Sem chamados ativos.");
+        const j = window.open('', '_blank');
+        let html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Relatório - Grupo Tecnal</title><style>body{font-family:Arial;padding:20px;color:#1e293b;} .timbrado{display:flex;justify-content:space-between;border-bottom:3px solid #1e3a8a;padding-bottom:10px;} .block{border:1px solid #cbd5e1;padding:15px;margin-top:15px;page-break-inside:avoid;} .desc{background:#f8fafc;padding:10px;margin:10px 0; border-left:4px solid #1e3a8a;}</style></head><body><div class="timbrado"><div><h2>GRUPO TECNAL</h2><p>Controle de Ocorrências</p></div><div style="text-align:right;"><h1>Relatório Oficial</h1><p>Total: ${chamados.length} Itens</p></div></div>`;
+        chamados.forEach((item, index) => {
+            const dataF = item.data.split('-').reverse().join('/');
+            let img = item.imagem ? `<img src="${item.imagem}" style="max-width:100%;max-height:250px;margin-top:10px;display:block;border:1px solid #cbd5e1;">` : '';
+            html += `<div class="block"><div><strong>ITEM ${index + 1}</strong> | Data: ${dataF} | Situação: <strong>${item.status}</strong></div><div style="color:#1e3a8a;font-weight:bold;margin-top:5px;">Módulo: ${item.sistema}</div><div class="desc">${item.descricao.replace(/\n/g, '<br>')}</div>${img}</div>`;
+        });
+        html += `<br><button onclick="window.print()" style="padding:10px 20px; background:#16a34a; color:white; border:none; font-weight:bold; cursor:pointer;">🖨️ Imprimir / Salvar PDF</button></body></html>`;
+        j.document.write(html); j.document.close();
+    }
+
+    // VERIFICA SE JÁ EXISTE UMA SESSÃO ANTERIOR ATIVA NO NAVEGADOR
+    if(localStorage.getItem('tecnal_logado_permanente') === 'true') {
+        inicializarSistema();
+    }
+</script>
+</body>
+</html>
